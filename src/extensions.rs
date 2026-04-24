@@ -2,25 +2,17 @@ use alloc::boxed::Box;
 use core::any::{type_name, Any, TypeId};
 use core::fmt;
 
-#[cfg(feature = "std")]
 use core::hash::{BuildHasherDefault, Hasher};
-#[cfg(feature = "std")]
-use std::collections::HashMap;
+use hashbrown::HashMap;
 
-#[cfg(feature = "std")]
 type AnyMap = HashMap<TypeId, Box<dyn AnyClone + Send + Sync>, BuildHasherDefault<IdHasher>>;
-
-#[cfg(not(feature = "std"))]
-type AnyMap = alloc::collections::BTreeMap<TypeId, Box<dyn AnyClone + Send + Sync>>;
 
 // With TypeIds as keys, there's no need to hash them. They are already hashes
 // themselves, coming from the compiler. The IdHasher just holds the u64 of
 // the TypeId, and then returns it, instead of doing any bit fiddling.
-#[cfg(feature = "std")]
 #[derive(Default)]
 struct IdHasher(u64);
 
-#[cfg(feature = "std")]
 impl Hasher for IdHasher {
     fn write(&mut self, _: &[u8]) {
         unreachable!("TypeId calls write_u64");

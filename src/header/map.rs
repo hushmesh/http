@@ -12,9 +12,6 @@ use core::iter::{FromIterator, FusedIterator};
 use core::marker::PhantomData;
 use core::{fmt, mem, ops, ptr};
 
-#[cfg(feature = "std")]
-use crate::Error;
-
 use super::name::{HdrName, HeaderName, InvalidHeaderName};
 use super::HeaderValue;
 
@@ -2083,9 +2080,32 @@ where
     T: TryFrom<&'a V>,
     T::Error: Into<crate::Error>,
 {
-    type Error = Error;
+    type Error = crate::Error;
 
     fn try_from(c: &'a HashMap<K, V, S>) -> Result<Self, Self::Error> {
+        c.iter()
+            .map(|(k, v)| -> crate::Result<(HeaderName, T)> {
+                let name = TryFrom::try_from(k).map_err(Into::into)?;
+                let value = TryFrom::try_from(v).map_err(Into::into)?;
+                Ok((name, value))
+            })
+            .collect()
+    }
+}
+
+/// Try to convert a `hashbrown::HashMap` into a `HeaderMap`. Available in
+/// `no_std` builds.
+impl<'a, K, V, S, T> TryFrom<&'a hashbrown::HashMap<K, V, S>> for HeaderMap<T>
+where
+    K: Eq + Hash,
+    HeaderName: TryFrom<&'a K>,
+    <HeaderName as TryFrom<&'a K>>::Error: Into<crate::Error>,
+    T: TryFrom<&'a V>,
+    T::Error: Into<crate::Error>,
+{
+    type Error = crate::Error;
+
+    fn try_from(c: &'a hashbrown::HashMap<K, V, S>) -> Result<Self, Self::Error> {
         c.iter()
             .map(|(k, v)| -> crate::Result<(HeaderName, T)> {
                 let name = TryFrom::try_from(k).map_err(Into::into)?;

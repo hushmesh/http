@@ -37,6 +37,7 @@ std = ["bytes/std"]
 
 [dependencies]
 bytes = { version = "1", default-features = false }
+hashbrown = { version = "0.15", default-features = false, features = ["default-hasher"] }
 itoa = { version = "1", default-features = false }
 
 [dev-dependencies]
