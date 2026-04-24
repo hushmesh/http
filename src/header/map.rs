@@ -1,17 +1,17 @@
 use alloc::boxed::Box;
 use alloc::vec;
 use alloc::vec::Vec;
-#[cfg(feature = "std")]
-use std::collections::hash_map::RandomState;
-#[cfg(not(feature = "std"))]
-use foldhash::quality::RandomState;
-#[cfg(feature = "std")]
-use std::collections::HashMap;
 use core::hash::BuildHasher;
 use core::hash::{Hash, Hasher};
 use core::iter::{FromIterator, FusedIterator};
 use core::marker::PhantomData;
 use core::{fmt, mem, ops, ptr};
+#[cfg(not(feature = "std"))]
+use foldhash::quality::RandomState;
+#[cfg(feature = "std")]
+use std::collections::hash_map::RandomState;
+#[cfg(feature = "std")]
+use std::collections::HashMap;
 
 use super::name::{HdrName, HeaderName, InvalidHeaderName};
 use super::HeaderValue;
