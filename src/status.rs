@@ -14,6 +14,7 @@
 //! assert!(StatusCode::OK.is_success());
 //! ```
 
+use alloc::borrow::ToOwned;
 use core::convert::TryFrom;
 use core::error::Error;
 use core::fmt;
@@ -266,7 +267,7 @@ impl FromStr for StatusCode {
 impl<'a> From<&'a StatusCode> for StatusCode {
     #[inline]
     fn from(t: &'a StatusCode) -> Self {
-        *t
+        t.to_owned()
     }
 }
 
