@@ -3,10 +3,11 @@ use alloc::vec;
 use alloc::vec::Vec;
 #[cfg(feature = "std")]
 use std::collections::hash_map::RandomState;
+#[cfg(not(feature = "std"))]
+use foldhash::quality::RandomState;
 #[cfg(feature = "std")]
 use std::collections::HashMap;
-#[cfg(feature = "std")]
-use std::hash::BuildHasher;
+use core::hash::BuildHasher;
 use core::hash::{Hash, Hasher};
 use core::iter::{FromIterator, FusedIterator};
 use core::marker::PhantomData;
@@ -356,7 +357,6 @@ enum Link {
 enum Danger {
     Green,
     Yellow,
-    #[cfg(feature = "std")]
     Red(RandomState),
 }
 
@@ -3608,24 +3608,12 @@ impl Pos {
 
 impl Danger {
     fn is_red(&self) -> bool {
-        #[cfg(feature = "std")]
-        {
-            matches!(*self, Danger::Red(_))
-        }
-        #[cfg(not(feature = "std"))]
-        {
-            false
-        }
+        matches!(*self, Danger::Red(_))
     }
 
     fn set_red(&mut self) {
         debug_assert!(self.is_yellow());
-        #[cfg(feature = "std")]
-        {
-            *self = Danger::Red(RandomState::new());
-        }
-        // Without std, there is no DoS-resistant RandomState available;
-        // remain in the yellow state and continue using the fast hash.
+        *self = Danger::Red(RandomState::default());
     }
 
     fn is_yellow(&self) -> bool {
@@ -3699,7 +3687,6 @@ where
 
     let hash = match *danger {
         // Safe hash
-        #[cfg(feature = "std")]
         Danger::Red(ref hasher) => {
             let mut h = hasher.build_hasher();
             k.hash(&mut h);
