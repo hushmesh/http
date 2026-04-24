@@ -1,11 +1,18 @@
+use alloc::boxed::Box;
+use alloc::vec;
+use alloc::vec::Vec;
+#[cfg(feature = "std")]
 use std::collections::hash_map::RandomState;
+#[cfg(feature = "std")]
 use std::collections::HashMap;
-use std::convert::TryFrom;
-use std::hash::{BuildHasher, Hash, Hasher};
-use std::iter::{FromIterator, FusedIterator};
-use std::marker::PhantomData;
-use std::{fmt, mem, ops, ptr, vec};
+#[cfg(feature = "std")]
+use std::hash::BuildHasher;
+use core::hash::{Hash, Hasher};
+use core::iter::{FromIterator, FusedIterator};
+use core::marker::PhantomData;
+use core::{fmt, mem, ops, ptr};
 
+#[cfg(feature = "std")]
 use crate::Error;
 
 use super::name::{HdrName, HeaderName, InvalidHeaderName};
@@ -152,7 +159,7 @@ pub struct IntoIter<T> {
 /// associated value.
 #[derive(Debug)]
 pub struct Keys<'a, T> {
-    inner: ::std::slice::Iter<'a, Bucket<T>>,
+    inner: ::core::slice::Iter<'a, Bucket<T>>,
 }
 
 /// `HeaderMap` value iterator.
@@ -245,7 +252,7 @@ pub struct ValueIterMut<'a, T> {
 #[derive(Debug)]
 pub struct ValueDrain<'a, T> {
     first: Option<T>,
-    next: Option<::std::vec::IntoIter<T>>,
+    next: Option<::alloc::vec::IntoIter<T>>,
     lt: PhantomData<&'a mut HeaderMap<T>>,
 }
 
@@ -352,6 +359,7 @@ enum Link {
 enum Danger {
     Green,
     Yellow,
+    #[cfg(feature = "std")]
     Red(RandomState),
 }
 
@@ -2066,6 +2074,7 @@ impl<T> FromIterator<(HeaderName, T)> for HeaderMap<T> {
 /// let headers: HeaderMap = (&map).try_into().expect("valid headers");
 /// assert_eq!(headers["X-Custom-Header"], "my value");
 /// ```
+#[cfg(feature = "std")]
 impl<'a, K, V, S, T> TryFrom<&'a HashMap<K, V, S>> for HeaderMap<T>
 where
     K: Eq + Hash,
@@ -3579,12 +3588,24 @@ impl Pos {
 
 impl Danger {
     fn is_red(&self) -> bool {
-        matches!(*self, Danger::Red(_))
+        #[cfg(feature = "std")]
+        {
+            matches!(*self, Danger::Red(_))
+        }
+        #[cfg(not(feature = "std"))]
+        {
+            false
+        }
     }
 
     fn set_red(&mut self) {
         debug_assert!(self.is_yellow());
-        *self = Danger::Red(RandomState::new());
+        #[cfg(feature = "std")]
+        {
+            *self = Danger::Red(RandomState::new());
+        }
+        // Without std, there is no DoS-resistant RandomState available;
+        // remain in the yellow state and continue using the fast hash.
     }
 
     fn is_yellow(&self) -> bool {
@@ -3625,7 +3646,7 @@ impl fmt::Display for MaxSizeReached {
     }
 }
 
-impl std::error::Error for MaxSizeReached {}
+impl core::error::Error for MaxSizeReached {}
 
 // ===== impl Utils =====
 
@@ -3658,6 +3679,7 @@ where
 
     let hash = match *danger {
         // Safe hash
+        #[cfg(feature = "std")]
         Danger::Red(ref hasher) => {
             let mut h = hasher.build_hasher();
             k.hash(&mut h);
@@ -3683,7 +3705,7 @@ impl FnvHasher {
     }
 }
 
-impl std::hash::Hasher for FnvHasher {
+impl core::hash::Hasher for FnvHasher {
     #[inline]
     fn finish(&self) -> u64 {
         self.0
@@ -3805,6 +3827,7 @@ mod into_header_name {
 
 mod as_header_name {
     use super::{Entry, HdrName, HeaderMap, HeaderName, InvalidHeaderName, MaxSizeReached};
+    use alloc::string::String;
 
     /// A marker trait used to identify values that can be used as search keys
     /// to a `HeaderMap`.

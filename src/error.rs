@@ -1,6 +1,7 @@
-use std::error;
-use std::fmt;
-use std::result;
+use core::convert::Infallible;
+use core::error;
+use core::fmt;
+use core::result;
 
 use crate::header;
 use crate::header::MaxSizeReached;
@@ -132,8 +133,8 @@ impl From<header::InvalidHeaderValue> for Error {
     }
 }
 
-impl From<std::convert::Infallible> for Error {
-    fn from(err: std::convert::Infallible) -> Error {
+impl From<Infallible> for Error {
+    fn from(err: Infallible) -> Error {
         match err {}
     }
 }
